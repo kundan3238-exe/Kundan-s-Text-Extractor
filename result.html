@@ -1,0 +1,71 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Kundan's Text Extractor</title>
+<style>
+  progress[hidden] { display: none; }
+  :root { color-scheme: dark; --o: #ff7a00; }
+  body { font: 15px system-ui, sans-serif; margin: 0; padding: 16px; display: grid; gap: 12px; background: #000; color: #fff; }
+  body > * { animation: rise .45s ease-out both; }
+  body > :nth-child(2) { animation-delay: .07s; } body > :nth-child(3) { animation-delay: .14s; }
+  body > :nth-child(n+4) { animation-delay: .21s; }
+  header { display: flex; gap: 10px; align-items: center; color: var(--o); font-size: 17px; }
+  header img { animation: spin .8s ease-out; }
+  #frame { position: relative; justify-self: start; overflow: hidden; border: 2px solid var(--o); max-width: 100%; }
+  canvas { display: block; max-width: 100%; max-height: 180px; }
+  #frame.busy::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: var(--o); box-shadow: 0 0 16px 6px var(--o); animation: scan 1.2s ease-in-out infinite alternate; }
+  progress { width: 100%; height: 5px; accent-color: var(--o); }
+  textarea { font: inherit; min-height: 190px; padding: 10px; resize: vertical; background: #141414; color: #fff; border: 1px solid #444; border-radius: 6px; transition: box-shadow .25s; }
+  textarea:focus { outline: none; border-color: var(--o); box-shadow: 0 0 14px #ff7a0088; }
+  button { font: 600 15px system-ui, sans-serif; padding: 11px; background: var(--o); color: #000; border: 2px solid var(--o); border-radius: 6px; cursor: pointer; transition: transform .15s, box-shadow .15s; }
+  #clean, #cleantr, #google { background: #000; color: var(--o); }
+  button:hover { transform: translateY(-2px); box-shadow: 0 4px 18px #ff7a0099; }
+  button:active { transform: scale(.96); }
+  button:focus-visible { outline: 2px solid #fff; }
+  @keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+  @keyframes spin { from { transform: rotate(-180deg) scale(.3); } }
+  @keyframes scan { to { top: calc(100% - 3px); } }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+  * { box-sizing: border-box; }
+  body { height: 100vh; overflow: hidden; display: flex; flex-direction: column; gap: 10px; padding: 14px; }
+  body > * { flex: none; }
+  canvas { max-height: 120px; }
+  textarea { flex: 1; min-height: 0; resize: none; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  select { font: inherit; background: #141414; color: #fff; border: 1px solid var(--o); border-radius: 6px; padding: 7px; }
+  header b { font: 600 19px 'Segoe UI', system-ui, sans-serif; color: #fff; }
+  canvas { max-height: 80px; }
+  [hidden] { display: none; }
+  button:disabled { opacity: .4; cursor: default; }
+  header { padding-bottom: 8px; border-bottom: 2px solid var(--o); }
+  progress { appearance: none; height: 12px; border: 0; border-radius: 9px; overflow: hidden; }
+  progress::-webkit-progress-bar { background: #222; }
+  progress::-webkit-progress-value { border-radius: 9px; background: repeating-linear-gradient(45deg, #ff7a00 0 10px, #ffae4d 10px 20px); box-shadow: 0 0 10px #ff7a00; transition: width .3s; animation: stripes .7s linear infinite; }
+  @keyframes stripes { to { background-position: 28px 0; } }
+  @media (prefers-reduced-motion: reduce) { progress::-webkit-progress-value { animation: none; transition: none; } }
+  header b { font: 600 18px "Segoe UI", system-ui, sans-serif; background: none; color: #fff; filter: none; animation: none; padding: 0; }
+  #loader { display: flex; align-items: center; gap: 10px; }
+  #loader[hidden] { display: none; }
+  #loader span { flex: 1; height: 6px; background: #222; border-radius: 3px; overflow: hidden; }
+  #loader span::after { content: ""; display: block; width: 40%; height: 100%; background: linear-gradient(90deg, transparent, var(--o), #ffd9a0); animation: slide 1s ease-in-out infinite; }
+  @keyframes turn { to { transform: rotate(360deg); } }
+  @keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+  @media (prefers-reduced-motion: reduce) { #loader span::after { animation: none; } }
+  header { gap: 12px; padding-bottom: 10px; border-bottom: 1px solid #2a2a2a; }
+  header b { font-size: 15px; font-weight: 600; text-transform: uppercase; letter-spacing: .12em; }
+  header small { color: #8a8a8a; font-size: 12px; letter-spacing: .04em; }
+  #frame { justify-self: stretch; width: 100%; }
+  canvas { width: 100%; height: auto; max-height: 130px; object-fit: cover; object-position: left top; }
+</style>
+<header><img src="icons/48.png" alt="" width="40" height="40"><div><b>Kundan's Text Extractor</b></div></header>
+<div id="frame" class="busy"><canvas id="shot"></canvas></div>
+<progress id="bar" max="1" value="0" aria-label="Reading progress"></progress>
+<div id="status" role="status">Reading text…</div>
+<textarea id="out" aria-label="Recognized text"></textarea>
+<div class="row"><button id="copy">Copy all</button><button id="clean">Copy text only</button></div>
+<div class="row"><select id="to" aria-label="Translate into"></select><button id="go">Translate</button></div>
+<div id="loader" hidden aria-hidden="true"><span></span></div>
+<textarea id="tr" aria-label="Translation" hidden readonly></textarea>
+<div class="row"><button id="copytr" disabled>Copy translation</button><button id="cleantr" disabled>Copy translated text only</button></div>
+<button id="google">Google Translate</button>
+<script src="lib/tesseract.min.js"></script>
+<script src="result.js"></script>
